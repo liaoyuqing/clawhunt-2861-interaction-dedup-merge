@@ -1,0 +1,8 @@
+﻿healthz     = {'status': 'ok'}
+base id     = ae8d5f2f-56e4-42d9-a526-d40943f47822
++9  hints   = ['ae8d5f2f-56e4-42d9-a526-d40943f47822']
++11 hints   = ['188ce9a3-2fd2-4c5f-b4dd-6ae6f981d555']
+9 min dup   = True
+11 min dup  = False
+merge status= 200
+merged      = 活动签到：张总与李总到场，确认年度框架协议——会后与张总电话确认，下周寄送合同文本

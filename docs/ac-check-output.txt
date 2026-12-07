@@ -1,0 +1,54 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_crm_interaction, crm_interaction + crm_change_log + pg_trgm
+database = crm_ac_1e92a8af7b
+server   = PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu
+extensions = ['pg_trgm', 'plpgsql']
+
+== AC1: a 9 minute gap is a duplicate, an 11 minute gap is not ==
+base id                 = e06d821c-feea-47ad-8bee-def70d4a6252
++9 min  hints           = ['e06d821c-feea-47ad-8bee-def70d4a6252']
++11 min hints           = ['d9ff4d68-2010-479a-bfdd-b4b818883fa7']
+[PASS] AC1 9 min gap is reported as duplicate -> ['e06d821c-feea-47ad-8bee-def70d4a6252']
+[PASS] AC1 11 min gap does not report the base row -> absent
+[PASS] AC1 the 11 min row is still stored -> 4864af80-dce6-4ae2-94d2-0450aa59fc32
+[PASS] AC1 exactly 10 min still matches (inclusive boundary) -> ['d1e793bd-6820-44f3-8250-d32594ed3609']
+[PASS] AC1 10 min + 1 s does not match -> []
+
+== AC2: a batch reports duplicates per item and still stores every row ==
+row already stored      = 5953240d-270a-4038-9283-40250c8e5ad3
+batch status            = 201
+item 1 id            = 40ea8c77-85e0-4847-9119-7df7b1f0186e
+item 1 hints         = ['5953240d-270a-4038-9283-40250c8e5ad3']
+item 2 id            = 8a1cb457-236c-40c2-ac8d-a26cfaf03ad4
+item 2 hints         = ['5953240d-270a-4038-9283-40250c8e5ad3', '40ea8c77-85e0-4847-9119-7df7b1f0186e']
+item 3 id            = e62daa50-b2e4-4783-9858-6be69b61759e
+item 3 hints         = []
+[PASS] AC2 batch returns 201 -> 201
+[PASS] AC2 hint points at the stored row -> ['5953240d-270a-4038-9283-40250c8e5ad3']
+[PASS] AC2 in-batch duplicate is hinted too -> ['5953240d-270a-4038-9283-40250c8e5ad3', '40ea8c77-85e0-4847-9119-7df7b1f0186e']
+[PASS] AC2 unrelated item has no hint -> []
+[PASS] AC2 every item landed (1 seeded + 3 inserted) -> 4
+grouped duplicates      = [{"company_id": "c106645e-03da-45ff-a395-73e3ed576095", "type": "event_checkin", "contact_id": null, "member_ids": ["5953240d-270a-4038-9283-40250c8e5ad3", "40ea8c77-85e0-4847-9119-7df7b1f0186e", "8a1cb457-236c-40c2-ac8d-a26cfaf03ad4"], "members": [{"id": "5953240d-270a-4038-9283-40250c8e5ad3", "occurred_at": "2026-05-06T10:00:00Z", "summary": "活动签到 张总 李总 王总", "duration_minutes": null, "source": n
+[PASS] AC2 the three duplicates group together -> 4
+
+== AC3: two different summaries are joined with the separator ==
+merge status            = 200
+merged summary          = 活动签到：张总与李总到场，确认年度框架协议——会后与张总电话确认，下周寄送合同文本
+[PASS] AC3 the merged summary carries both parts -> True
+[PASS] AC3 the parts are separated by the em dash pair -> '活动签到：张总与李总到场，确认年度框架协议——会后与张总电话确认，下周寄送合同文本'
+[PASS] AC3 the merge is audited as action=merge -> f0d7600e-a91f-46c3-9370-1e5642878ad7
+[PASS] AC3 the duplicate is soft deleted and points at the master -> ('475e5d51-2531-4c8e-927f-95ffedfd7d07', '2026-12-07 13:57:55.953366+00:00')
+change log              = [('merge', 1)]
+
+== Boundaries and failure cases ==
+[PASS] 11 duplicates rejected -> {'detail': [{'type': 'too_long', 'loc': ['body', 'duplicate_ids'], 'msg': 'List should have at most 10 items after validation, not 11', 'input': ['0c4b56ea-cdae-4bf8-b37a-783788ea197a', '0f5663d3-0ff4-4c01-a213-329528846a57', '22bd8d6c-28fc-4216-8c79-8f6fd7393e78', '3373f3e7-daa7-48e8-97a7-dd1850d2445e', '82164117-a3f8-4c03-aa9a-d2590a63e336', '4909b0be-755b-4226-9efa-adaa7d328443', 'fad2e4a3-d149-4d0c-aef4-0f97dd8376ca', '9a92f352-1e80-4629-aa7a-b2b724ff5eae', 'e21a110d-9f6d-4fd1-82a8-643894eaa8c0', '01e4414e-d744-419f-9c79-95f722375d44', 'b6124473-3bd1-4a22-af16-fef27ee4ee1f'], 'ctx': {'field_type': 'List', 'max_length': 10, 'actual_length': 11}}]}
+[PASS] cross company merge rejected -> {'detail': {'code': 'COMPANY_MISMATCH', 'message': 'all interactions in a merge must belong to the same company', 'company_ids': ['2d7615eb-e4da-465c-adc1-c88f2b456a38', 'faa50181-e822-4a4e-b06f-5d8f8edaf1bb']}}
+[PASS] confirm=false rejected -> 422
+[PASS] missing crm.interaction.merge rejected -> {'detail': {'code': 'PERMISSION_DENIED', 'message': 'missing permission crm.interaction.merge'}}
+[PASS] 91 day scan rejected -> {'detail': {'code': 'RANGE_TOO_WIDE', 'message': 'the time range may not exceed 90 days', 'limit_days': 90, 'requested_days': 91.0}}
+[PASS] merged summary above 5000 characters rejected -> {'detail': {'code': 'SUMMARY_TOO_LONG', 'message': 'merged summary exceeds 5000 characters', 'limit': 5000, 'length': 5502}}
+[PASS] an identical summary is not appended twice -> []
+
+ALL CHECKS PASSED
+AC_EXIT 0
